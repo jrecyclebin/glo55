@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try glo55: licenses</title>
+  <style>
+    body { margin: 0; background: #0f1418; color: #dbe4ea; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+    a { color: #6fc3df; }
+    h1 { font-size: 22px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>What this page runs, and its licenses</h1>
+    <ul>
+      <li><strong>glo55</strong>, MIT. Each bundled theme's art and fonts carry their own licence, listed in the theme's README in
+        <a href="https://github.com/jrecyclebin/glo55">the glo55 repository</a>.</li>
+      <li><strong>unkernel</strong> (in <code>unkernel/</code>): its SDK is MIT and the kernel bundle (Linux, BusyBox) GPL-2.0.
+        See <a href="unkernel/LICENSE-MIT">LICENSE-MIT</a>, <a href="unkernel/LICENSE">LICENSE</a> and
+        <a href="unkernel/THIRD-PARTY.md">THIRD-PARTY.md</a>; the source is at
+        <a href="https://github.com/pithings/unkernel">github.com/pithings/unkernel</a>.</li>
+      <li><strong>The system image</strong> (in <code>distro/</code>): unmodified Ubuntu 24.04 (noble) arm64 packages, including Xorg,
+        xterm and the DejaVu fonts, each under its own licence (in the image under <code>/usr/share/common-licenses</code> and the
+        packages' copyright files). Their source is at <a href="https://launchpad.net/ubuntu/noble">launchpad.net/ubuntu/noble</a>.</li>
+    </ul>
+    <p><a href="./">Back to glo55</a></p>
+  </main>
+</body>
+</html>

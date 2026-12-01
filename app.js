@@ -11,17 +11,37 @@ const canvas = $("screen"), ctx = canvas.getContext("2d");
 const loading = $("loading"), progress = $("progress"), status = $("status");
 let vm = null;
 
-// The X screen takes the window's shape when the page opens. unkernel's
-// framebuffer holds at most 4 MiB (about a million 32-bit pixels), so a big
-// window gets a smaller screen, scaled up to fill it; a small one gets at
-// least 640x480. A later resize scales the picture to fit.
+// The X screen takes the window's shape when the page opens, counted in
+// device pixels. unkernel's framebuffer holds at most 4 MiB (about a million
+// 32-bit pixels), so a big window gets a screen a whole number of times
+// smaller, and each X pixel is drawn as a sharp k-by-k block (CSS
+// image-rendering: pixelated). Whatever doesn't divide evenly is a thin black
+// border.
 const MAX_PIXELS = (4096 * 1024) / 4;
 {
-  const w = innerWidth, h = innerHeight;
-  const s = Math.min(Math.sqrt(MAX_PIXELS / (w * h)), Math.max(1, 640 / w, 480 / h));
-  canvas.width = Math.floor((w * s) / 8) * 8;
-  canvas.height = Math.floor(h * s);
+  const dpr = devicePixelRatio || 1;
+  const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  let k = 1;
+  while (Math.floor(w / k / 8) * 8 * Math.floor(h / k) > MAX_PIXELS) k++;
+  canvas.width = Math.floor(w / k / 8) * 8;
+  canvas.height = Math.floor(h / k);
 }
+
+// The largest whole-number scale that fits the window, centred on device
+// pixels; a window shrunk below the screen's size scales down to fit.
+function place() {
+  const dpr = devicePixelRatio || 1;
+  const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  let s = Math.min(w / canvas.width, h / canvas.height);
+  if (s >= 1) s = Math.floor(s);
+  const cw = canvas.width * s, ch = canvas.height * s;
+  Object.assign(canvas.style, {
+    width: cw / dpr + "px", height: ch / dpr + "px",
+    left: Math.floor((w - cw) / 2) / dpr + "px", top: Math.floor((h - ch) / 2) / dpr + "px",
+  });
+}
+place();
+addEventListener("resize", place);
 
 start();
 
@@ -115,8 +135,7 @@ addEventListener("keyup", (e) => {
 });
 addEventListener("blur", () => vm?.evdev.releaseAll());
 
-// pointer: the guest's tablet, so the cursor sits exactly under the mouse;
-// the picture is letterboxed (object-fit: contain) when the window changes size
+// pointer: the guest's tablet, so the cursor sits exactly under the mouse
 const point = (e) => {
   const r = canvas.getBoundingClientRect();
   const s = Math.min(r.width / canvas.width, r.height / canvas.height);

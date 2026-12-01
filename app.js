@@ -1,63 +1,44 @@
-// Boots unkernel with the glo55 image, draws its framebuffer on the canvas
-// and forwards the keyboard and pointer to the guest's evdev devices.
+// Boots unkernel with the glo55 image as soon as the page opens, sized to the
+// browser window, draws its framebuffer on the canvas and forwards the
+// keyboard and pointer to the guest's evdev devices.
 import { checkSupport, createKernel, domButtonToLinux, domCodeToLinux } from "./unkernel/web.mjs";
 import { openChunkedDisk } from "./disk.js";
 
-const THEMES = [
-  ["geo55", "geo55"],
-  ["bluesteel", "Blue Steel"],
-  ["fossils", "Fossils of the Machines"],
-  ["corpo", "CORPO"],
-  ["fresh-breath-sedona", "Fresh Breath: Sedona"],
-  ["fresh-breath-painted-desert", "Fresh Breath: Painted Desert"],
-  ["fresh-breath-chillwave", "Fresh Breath: Chillwave"],
-  ["fresh-breath-office-print", "Fresh Breath: Office Print"],
-  ["pinkline", "pinkline"],
-  ["default", "default"],
-];
 const KERNEL_SHARE = 0.35; // of the progress bar; the rest is the system image
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("screen"), ctx = canvas.getContext("2d");
-const overlay = $("overlay"), startButton = $("start"), progress = $("progress"), status = $("status"), note = $("note"), hint = $("hint");
-let vm = null, theme = "geo55", switching = false;
+const loading = $("loading"), progress = $("progress"), status = $("status");
+let vm = null;
 
-// theme buttons: the first press boots, later ones switch
-for (const [name, label] of THEMES) {
-  const b = document.createElement("button");
-  b.textContent = label;
-  b.dataset.theme = name;
-  b.setAttribute("aria-pressed", String(name === theme));
-  b.onclick = () => (vm ? switchTheme(name) : start(name));
-  $("themes").append(b);
+// The X screen takes the window's shape when the page opens. unkernel's
+// framebuffer holds at most 4 MiB (about a million 32-bit pixels), so a big
+// window gets a smaller screen, scaled up to fill it; a small one gets at
+// least 640x480. A later resize scales the picture to fit.
+const MAX_PIXELS = (4096 * 1024) / 4;
+{
+  const w = innerWidth, h = innerHeight;
+  const s = Math.min(Math.sqrt(MAX_PIXELS / (w * h)), Math.max(1, 640 / w, 480 / h));
+  canvas.width = Math.floor((w * s) / 8) * 8;
+  canvas.height = Math.floor(h * s);
 }
-startButton.onclick = () => start(theme);
 
-async function start(name) {
-  if (startButton.disabled) return;
-  startButton.disabled = true;
-  theme = name;
-  markTheme();
+start();
+
+async function start() {
   const support = await checkSupport();
   if (!support.ok) {
-    startButton.hidden = true;
-    note.hidden = true;
-    status.textContent = "This browser can't run it yet: " + support.problems.join(" ") +
+    progress.hidden = true;
+    status.textContent = "This browser can't run glo55 yet: " + support.problems.join(" ") +
       " It needs Chrome or Edge 137+, Firefox 153+ or Safari 27+.";
     return;
   }
-  startButton.hidden = true;
-  progress.hidden = false;
-  status.textContent = "Downloading…";
-
   let kernel = { loaded: 0, total: 0 }, disk = { fetchedBytes: 0, fetched: 0, boot: 1 };
   const showProgress = () => {
     const k = kernel.total ? kernel.loaded / kernel.total : 0;
     const d = Math.min(1, disk.fetched / Math.max(1, disk.boot));
     progress.value = KERNEL_SHARE * k + (1 - KERNEL_SHARE) * d;
-    status.textContent = `Downloading… ${((kernel.loaded + disk.fetchedBytes) / 1e6).toFixed(0)} MB`;
   };
-
   try {
     const root = await openChunkedDisk(new URL("distro/", location.href).href, {
       onProgress: (p) => { disk = p; showProgress(); },
@@ -68,36 +49,30 @@ async function start(name) {
       display: { width: canvas.width, height: canvas.height },
       onProgress: (p) => { if (p.stage === "download") { kernel = p; showProgress(); } },
     });
-    vm.exited.then((e) => stopped(e));
+    vm.exited.then(stopped);
     await guest(`printf '%s' '${posixTimeZone()}' > /run/glo55-tz`);
-    if (theme !== "geo55") await guest(`glo55-theme ${theme}`);
-    status.textContent = "Starting X and glo55…";
     await glo55Ready();
   } catch (e) {
     console.error(e);
     progress.hidden = true;
-    status.textContent = "It didn't start: " + (e?.message || e) + ". Reload the page to try again.";
+    status.textContent = "glo55 didn't start: " + (e?.message || e) + ". Reload the page to try again.";
     return;
   }
-  overlay.hidden = true;
-  hint.hidden = false;
+  loading.hidden = true;
   canvas.focus();
   requestAnimationFrame(draw);
 }
 
-function stopped(e) {
-  overlay.hidden = false;
-  progress.hidden = true;
-  note.hidden = true;
-  status.textContent = e?.kind === "halt" ? "The system powered off. Reload the page to start again."
-    : "The system stopped. Reload the page to start again.";
+function stopped() {
   vm = null;
+  loading.hidden = false;
+  progress.hidden = true;
+  status.textContent = "The system stopped. Reload the page to start it again.";
 }
 
 // a root shell command in the guest; its standard output
 async function guest(cmd) {
-  const r = await vm.exec("sh", ["-c", cmd], { user: "root" });
-  return r.stdout;
+  return (await vm.exec("sh", ["-c", cmd], { user: "root" })).stdout;
 }
 
 async function glo55Ready() {
@@ -106,27 +81,6 @@ async function glo55Ready() {
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error("glo55 didn't come up");
-}
-
-async function switchTheme(name) {
-  if (switching || name === theme) return;
-  switching = true;
-  theme = name;
-  markTheme();
-  document.querySelectorAll("#themes button").forEach((b) => (b.disabled = true));
-  try {
-    await guest(`glo55-theme ${name}`);
-    await new Promise((r) => setTimeout(r, 400));
-    await glo55Ready();
-  } finally {
-    document.querySelectorAll("#themes button").forEach((b) => (b.disabled = false));
-    switching = false;
-    canvas.focus();
-  }
-}
-
-function markTheme() {
-  document.querySelectorAll("#themes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === theme)));
 }
 
 // The visitor's UTC offset as a POSIX TZ string ("LOC10" is UTC-10), which
@@ -144,28 +98,30 @@ function draw() {
   requestAnimationFrame(draw);
 }
 
-// keyboard: while the canvas has focus, every key goes to the guest
-canvas.addEventListener("keydown", (e) => {
+// keyboard: while the page has focus, every key goes to the guest
+addEventListener("keydown", (e) => {
   if (!vm) return;
   const k = domCodeToLinux(e.code);
   if (k === undefined) return;
   e.preventDefault();
   if (!e.repeat) vm.evdev.key(k, true);
 });
-canvas.addEventListener("keyup", (e) => {
+addEventListener("keyup", (e) => {
   if (!vm) return;
   const k = domCodeToLinux(e.code);
   if (k === undefined) return;
   e.preventDefault();
   vm.evdev.key(k, false);
 });
-canvas.addEventListener("blur", () => { vm?.evdev.releaseAll(); if (vm) hint.hidden = false; });
-canvas.addEventListener("focus", () => { hint.hidden = true; });
+addEventListener("blur", () => vm?.evdev.releaseAll());
 
-// pointer: the guest's tablet, so the cursor sits exactly under the mouse
+// pointer: the guest's tablet, so the cursor sits exactly under the mouse;
+// the picture is letterboxed (object-fit: contain) when the window changes size
 const point = (e) => {
   const r = canvas.getBoundingClientRect();
-  vm.evdev.moveTo((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  const s = Math.min(r.width / canvas.width, r.height / canvas.height);
+  const w = canvas.width * s, h = canvas.height * s;
+  vm.evdev.moveTo((e.clientX - r.left - (r.width - w) / 2) / w, (e.clientY - r.top - (r.height - h) / 2) / h);
 };
 canvas.addEventListener("pointermove", (e) => { if (vm) point(e); });
 canvas.addEventListener("pointerdown", (e) => {

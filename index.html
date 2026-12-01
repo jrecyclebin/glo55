@@ -6,93 +6,19 @@
   <title>Try glo55</title>
   <meta name="description" content="Run the glo55 window manager in your browser: a real X session on Linux, compiled to WebAssembly.">
   <style>
-    :root {
-      --bg: #0f1418; --panel: #182128; --line: #2b3a45; --text: #dbe4ea;
-      --muted: #8fa1ad; --accent: #6fc3df; --accent-ink: #0c1a20;
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: none; cursor: none; object-fit: contain; }
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      color: #8fa1ad; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; padding: 16px;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-    main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
-    header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
-    h1 { margin: 0; font-size: 26px; letter-spacing: 0.02em; }
-    header p { margin: 0; color: var(--muted); flex: 1 1 300px; }
-    a { color: var(--accent); }
-    .themes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .themes button {
-      background: var(--panel); color: var(--text); border: 1px solid var(--line);
-      border-radius: 6px; padding: 5px 11px; font: inherit; font-size: 14px; cursor: pointer;
-    }
-    .themes button:hover { border-color: var(--accent); }
-    .themes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-    .themes button:disabled { opacity: 0.5; cursor: default; }
-    .screen {
-      position: relative; aspect-ratio: 4 / 3; width: 100%;
-      background: #000; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
-    }
-    canvas { display: block; width: 100%; height: 100%; outline: none; cursor: none; image-rendering: auto; }
-    canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
-    .overlay {
-      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #0b1014;
-    }
-    .overlay[hidden] { display: none; }
-    .overlay button {
-      background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px;
-      padding: 12px 26px; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
-    }
-    .overlay small { color: var(--muted); max-width: 46ch; }
-    progress { width: min(320px, 80%); accent-color: var(--accent); }
-    .hint {
-      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
-      background: rgba(10, 16, 20, 0.88); border: 1px solid var(--line); border-radius: 6px;
-      padding: 6px 12px; font-size: 13px; pointer-events: none; white-space: nowrap;
-    }
-    .hint[hidden] { display: none; }
-    .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 20px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
-    kbd { font: 12px ui-monospace, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--text); }
-    footer { margin-top: 22px; color: var(--muted); font-size: 13px; }
+    #loading[hidden] { display: none; }
+    progress { width: min(260px, 70vw); accent-color: #6fc3df; }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Try glo55</h1>
-      <p>A tiling window manager for X11, running here in a real Linux X session compiled to WebAssembly. Nothing to install. <a href="https://github.com/jrecyclebin/glo55">Source on GitHub</a></p>
-    </header>
-
-    <div class="themes" id="themes" role="group" aria-label="Theme"></div>
-
-    <div class="screen">
-      <canvas id="screen" width="1024" height="768" tabindex="0" aria-label="glo55 desktop"></canvas>
-      <div class="overlay" id="overlay">
-        <button id="start">Start glo55</button>
-        <progress id="progress" hidden></progress>
-        <div id="status" role="status"></div>
-        <small id="note">Downloads about 35 MB the first time: a small Linux kernel and an Ubuntu system with Xorg and glo55.</small>
-      </div>
-      <div class="hint" id="hint" hidden>Click the desktop to type into it</div>
-    </div>
-
-    <ul class="keys">
-      <li><kbd>Alt</kbd>+<kbd>Enter</kbd> open a terminal</li>
-      <li><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>6</kbd> switch workspace</li>
-      <li><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>… move window to workspace</li>
-      <li><kbd>Alt</kbd>+<kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd> move focus</li>
-      <li><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd> swap windows</li>
-      <li><kbd>Alt</kbd>+<kbd>f</kbd> fullscreen</li>
-      <li><kbd>Alt</kbd>+<kbd>m</kbd> collapse, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>m</kbd> restore</li>
-      <li><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>c</kbd> close window</li>
-    </ul>
-
-    <footer>
-      In this demo <kbd>Alt</kbd> stands in for glo55's usual <kbd>Super</kbd> key, which browsers and desktops keep for themselves.
-      Runs on <a href="https://github.com/pithings/unkernel">unkernel</a> (Linux on WebAssembly) in Chrome or Edge 137+, Firefox 153+ and Safari 27+.
-      Everything runs in this tab and is gone when you close it. <a href="licenses.html">Licenses</a>
-    </footer>
-  </main>
+  <canvas id="screen" tabindex="0" aria-label="glo55 desktop"></canvas>
+  <div id="loading"><progress id="progress"></progress><div id="status" role="status"></div></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

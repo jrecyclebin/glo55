@@ -60,7 +60,7 @@ Needs V (0.5.x) and the X11 dev packages:
 |---|---|
 | binary | `$PREFIX/bin/glo55` |
 | sample config (Blue Steel) | `$PREFIX/share/glo55/config.toml` |
-| bundled themes: `default`, `bluesteel`, `fossils`, `corpo`, `fresh-breath` (each: sedona, painted-desert, chillwave, office-print; art, fonts, licence), `geo55` and `pinkline` | `$PREFIX/share/glo55/themes/` |
+| bundled themes: `default`, `bluesteel`, `fossils`, `corpo`, `fresh-breath` (each: sedona, painted-desert, chillwave, office-print; art, fonts, licence), `geo55`, `pinkline` and `hyper-aero` | `$PREFIX/share/glo55/themes/` |
 | X session entry for display managers | `$PREFIX/share/xsessions/glo55.desktop` |
 
 Then plain `glo55` works from any directory. To customise, copy the config and edit it:
@@ -143,7 +143,7 @@ xdotool-driven scripts in a real nested X server (Xephyr, or Xvfb with `HEADLESS
 second-WM detection), `test/floating.sh` (dialogs stay on top, focus returns on close, mouse
 movement focuses the window under it), `test/multimonitor.sh` (two Xinerama screens) and `test/stress.sh`
 (rapid open/close/switch), plus `test/unicode.sh` (titles in every encoding, fallback fonts) `test/bluesteel.sh` for the BlueSteel theme (insets, clickable
-`test/corpo.sh` for CORPO (insets, active/inactive frame, buttons, rolled bar, left workspaces / right clock, pixel-exact cover desktop), `test/fresh-breath.sh` for the four Fresh Breath palettes (shared layout, floating 19° plates, close / collapse / fullscreen in mockup order, rolled bar, clock + date, rail title, workspace plates, contact sheet), `test/geo55.sh` for geo55 (the Win95 desk band: floating silver bands, caption buttons, live CPU meter), `test/pinkline.sh` for pinkline (white panels with pink tab and line, the auto-hiding bottom bar: hidden strip, shown on the pointer and briefly after a switch, clicks on the shown bar), and `test/workspace_buttons.sh` (toolbar workspace
+`test/corpo.sh` for CORPO (insets, active/inactive frame, buttons, rolled bar, left workspaces / right clock, pixel-exact cover desktop), `test/fresh-breath.sh` for the four Fresh Breath palettes (shared layout, floating 19° plates, close / collapse / fullscreen in mockup order, rolled bar, clock + date, rail title, workspace plates, contact sheet), `test/geo55.sh` for geo55 (the Win95 desk band: floating silver bands, caption buttons, live CPU meter), `test/pinkline.sh` for pinkline (white panels with pink tab and line, the auto-hiding bottom bar: hidden strip, shown on the pointer and briefly after a switch, clicks on the shown bar), `test/hyper-aero.sh` for Hyper Aero (glossy rounded title bars with orb buttons, the glass toolbar's clock capsule and workspace capsules, collapse / fullscreen / close), and `test/workspace_buttons.sh` (toolbar workspace
 buttons: layout, hover/pressed, click to switch). They write screenshots to `screenshots/`.
 `test/multiple_toolbars.sh` covers corner-aligned bars sharing a row, right-bar clicks, and
 toolbar creation/removal on reload. `test/shaped_toolbar.sh` covers `shaped = true` bars (cut-away
@@ -329,6 +329,10 @@ the workspaces on the left and an amber LCD clock on the right) with
 
     CONFIG=test/config-corpo.toml test/run-nested.sh      # installed: point `theme =` at "corpo/theme.toml"
 
+*Hyper Aero* (glossy Y2K / Frutiger Aero glass after a popular 2026 r/unixporn rice: sky-blue title bars with rounded corners and orb buttons, a pale glass toolbar with a blue clock capsule and capsule workspaces) with
+
+    CONFIG=test/config-hyper-aero.toml test/run-nested.sh      # installed: point `theme =` at "hyper-aero/theme.toml"
+
 A theme can also set a top-level `background = "image.jpg"` (or a GIF: its first frame) for the root
 window, tiled by default or with `background_scale = "stretch"` (fill the screen), `"cover"` (keep the
 aspect ratio, fill the screen, crop the overflow; both are nearest-neighbour, so pixel art stays
@@ -348,7 +352,7 @@ names: use the family (`Noto Sans`); "Noto Sans Regular" is also understood. Che
 `fc-match "Noto Sans"`; `GLO55_DEBUG=1` logs which font each text element really got. No shaping
 (Arabic joining, Indic scripts, RTL) yet; see NOTES.md item 33.
 
-`themes/bluesteel/README.md`, `themes/fossils/README.md`, `themes/corpo/README.md`, `themes/fresh-breath/README.md`, `themes/geo55/README.md` and `themes/pinkline/README.md` have their provenance and licences. The toolbar clock honours
+`themes/bluesteel/README.md`, `themes/fossils/README.md`, `themes/corpo/README.md`, `themes/fresh-breath/README.md`, `themes/geo55/README.md`, `themes/pinkline/README.md` and `themes/hyper-aero/README.md` have their provenance and licences. The toolbar clock honours
 `[general] timezone` / `time_format` / `date_format`. Theme loading is checked at parse time: a
 typo'd state name or `action`/`align`/`transform` value refuses the theme, and unknown keys are
 logged (`GLO55_DEBUG=1`) rather than silently ignored.

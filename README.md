@@ -60,7 +60,7 @@ Needs V (0.5.x) and the X11 dev packages:
 |---|---|
 | binary | `$PREFIX/bin/glo55` |
 | sample config (Blue Steel) | `$PREFIX/share/glo55/config.toml` |
-| bundled themes: `default`, `bluesteel`, `fossils`, `corpo`, `fresh-breath` (each: sedona, painted-desert, chillwave, office-print; art, fonts, licence), `geo55`, `pinkline`, `hyper-aero`, `red-velvet`, `cassette-deck`, `paper` and `moss` | `$PREFIX/share/glo55/themes/` |
+| bundled themes: `default`, `bluesteel`, `fossils`, `corpo`, `fresh-breath` (each: sedona, painted-desert, chillwave, office-print; art, fonts, licence), `geo55`, `pinkline`, `hyper-aero`, `red-velvet`, `cassette-deck`, `paper`, `moss` and `sekai-pop` | `$PREFIX/share/glo55/themes/` |
 | X session entry for display managers | `$PREFIX/share/xsessions/glo55.desktop` |
 
 Then plain `glo55` works from any directory. To customise, copy the config and edit it:
@@ -143,7 +143,7 @@ xdotool-driven scripts in a real nested X server (Xephyr, or Xvfb with `HEADLESS
 second-WM detection), `test/floating.sh` (dialogs stay on top, focus returns on close, mouse
 movement focuses the window under it), `test/multimonitor.sh` (two Xinerama screens) and `test/stress.sh`
 (rapid open/close/switch), plus `test/unicode.sh` (titles in every encoding, fallback fonts) `test/bluesteel.sh` for the BlueSteel theme (insets, clickable
-`test/corpo.sh` for CORPO (insets, active/inactive frame, buttons, rolled bar, left workspaces / right clock, pixel-exact cover desktop), `test/fresh-breath.sh` for the four Fresh Breath palettes (shared layout, floating 19° plates, close / collapse / fullscreen in mockup order, rolled bar, clock + date, rail title, workspace plates, contact sheet), `test/geo55.sh` for geo55 (the Win95 desk band: floating silver bands, caption buttons, live CPU meter), `test/pinkline.sh` for pinkline (white panels with pink tab and line, the auto-hiding bottom bar: hidden strip, shown on the pointer and briefly after a switch, clicks on the shown bar), `test/hyper-aero.sh` for Hyper Aero (glossy rounded title bars with orb buttons, the glass toolbar's clock capsule and workspace capsules, collapse / fullscreen / close), `test/red-velvet.sh` for Red Velvet (iron title plates with finials and a pointed-arch crest, gem buttons, the iron lintel toolbar's clock plate and ruby workspace plates, collapse / fullscreen / close), `test/cassette-deck.sh` for Cassette Deck (brushed-aluminium tape-deck frames with rosewood cheeks, transport-key buttons, the tape-counter clock, the rail toolbar's numbered keys and green LCD, collapse / fullscreen / close), `test/paper.sh` for Paper (monochrome e-ink typography: the ink title bar on the focused window, paper bars elsewhere, glyph buttons that invert on hover, numeral workspaces, collapse / fullscreen / close), `test/moss.sh` for Moss (Everforest-toned rounded panels with a sage outline on the focused window, coloured dot buttons, the toolbar's clock, workspace and title pills, collapse / fullscreen / close), and `test/workspace_buttons.sh` (toolbar workspace
+`test/corpo.sh` for CORPO (insets, active/inactive frame, buttons, rolled bar, left workspaces / right clock, pixel-exact cover desktop), `test/fresh-breath.sh` for the four Fresh Breath palettes (shared layout, floating 19° plates, close / collapse / fullscreen in mockup order, rolled bar, clock + date, rail title, workspace plates, contact sheet), `test/geo55.sh` for geo55 (the Win95 desk band: floating silver bands, caption buttons, live CPU meter), `test/pinkline.sh` for pinkline (white panels with pink tab and line, the auto-hiding bottom bar: hidden strip, shown on the pointer and briefly after a switch, clicks on the shown bar), `test/hyper-aero.sh` for Hyper Aero (glossy rounded title bars with orb buttons, the glass toolbar's clock capsule and workspace capsules, collapse / fullscreen / close), `test/red-velvet.sh` for Red Velvet (iron title plates with finials and a pointed-arch crest, gem buttons, the iron lintel toolbar's clock plate and ruby workspace plates, collapse / fullscreen / close), `test/cassette-deck.sh` for Cassette Deck (brushed-aluminium tape-deck frames with rosewood cheeks, transport-key buttons, the tape-counter clock, the rail toolbar's numbered keys and green LCD, collapse / fullscreen / close), `test/paper.sh` for Paper (monochrome e-ink typography: the ink title bar on the focused window, paper bars elsewhere, glyph buttons that invert on hover, numeral workspaces, collapse / fullscreen / close), `test/moss.sh` for Moss (Everforest-toned rounded panels with a sage outline on the focused window, coloured dot buttons, the toolbar's clock, workspace and title pills, collapse / fullscreen / close), `test/sekai-pop.sh` for Sekai Pop (pastel sticker chrome: rounded windows with a plum outline, pink title band and pixel heart, sticker-chip buttons, the bottom bar's workspace chips and clock bubble, collapse / fullscreen / close), and `test/workspace_buttons.sh` (toolbar workspace
 buttons: layout, hover/pressed, click to switch). They write screenshots to `screenshots/`.
 `test/multiple_toolbars.sh` covers corner-aligned bars sharing a row, right-bar clicks, and
 toolbar creation/removal on reload. `test/shaped_toolbar.sh` covers `shaped = true` bars (cut-away
@@ -349,6 +349,10 @@ the workspaces on the left and an amber LCD clock on the right) with
 
     CONFIG=test/config-moss.toml test/run-nested.sh      # installed: point `theme =` at "moss/theme.toml"
 
+*Sekai Pop* (pastel sticker chrome after the 2026 r/unixporn anime sekai rices: rounded windows with a thick plum outline, a pink title band with a pixel heart, mint / sky / pink sticker-chip buttons and a bottom bar of chips with a plum clock bubble, on a pastel wallpaper of pixel hearts, clovers and sparkles) with
+
+    CONFIG=test/config-sekai-pop.toml test/run-nested.sh      # installed: point `theme =` at "sekai-pop/theme.toml"
+
 A theme can also set a top-level `background = "image.jpg"` (or a GIF: its first frame) for the root
 window, tiled by default or with `background_scale = "stretch"` (fill the screen), `"cover"` (keep the
 aspect ratio, fill the screen, crop the overflow; both are nearest-neighbour, so pixel art stays
@@ -368,7 +372,7 @@ names: use the family (`Noto Sans`); "Noto Sans Regular" is also understood. Che
 `fc-match "Noto Sans"`; `GLO55_DEBUG=1` logs which font each text element really got. No shaping
 (Arabic joining, Indic scripts, RTL) yet; see NOTES.md item 33.
 
-`themes/bluesteel/README.md`, `themes/fossils/README.md`, `themes/corpo/README.md`, `themes/fresh-breath/README.md`, `themes/geo55/README.md`, `themes/pinkline/README.md`, `themes/hyper-aero/README.md`, `themes/red-velvet/README.md`, `themes/cassette-deck/README.md`, `themes/paper/README.md` and `themes/moss/README.md` have their provenance and licences. The toolbar clock honours
+`themes/bluesteel/README.md`, `themes/fossils/README.md`, `themes/corpo/README.md`, `themes/fresh-breath/README.md`, `themes/geo55/README.md`, `themes/pinkline/README.md`, `themes/hyper-aero/README.md`, `themes/red-velvet/README.md`, `themes/cassette-deck/README.md`, `themes/paper/README.md`, `themes/moss/README.md` and `themes/sekai-pop/README.md` have their provenance and licences. The toolbar clock honours
 `[general] timezone` / `time_format` / `date_format`. Theme loading is checked at parse time: a
 typo'd state name or `action`/`align`/`transform` value refuses the theme, and unknown keys are
 logged (`GLO55_DEBUG=1`) rather than silently ignored.

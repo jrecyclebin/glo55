@@ -146,7 +146,8 @@ movement focuses the window under it), `test/multimonitor.sh` (two Xinerama scre
 `test/corpo.sh` for CORPO (insets, active/inactive frame, buttons, rolled bar, left workspaces / right clock, pixel-exact cover desktop), `test/fresh-breath.sh` for the four Fresh Breath palettes (shared layout, floating 19° plates, close / collapse / fullscreen in mockup order, rolled bar, clock + date, rail title, workspace plates, contact sheet), `test/geo55.sh` for geo55 (the Win95 desk band: floating silver bands, caption buttons, live CPU meter), `test/pinkline.sh` for pinkline (white panels with pink tab and line, the auto-hiding bottom bar: hidden strip, shown on the pointer and briefly after a switch, clicks on the shown bar), and `test/workspace_buttons.sh` (toolbar workspace
 buttons: layout, hover/pressed, click to switch). They write screenshots to `screenshots/`.
 `test/multiple_toolbars.sh` covers corner-aligned bars sharing a row, right-bar clicks, and
-toolbar creation/removal on reload.
+toolbar creation/removal on reload. `test/shaped_toolbar.sh` covers `shaped = true` bars (cut-away
+parts show the desktop and pass clicks through, ornaments and buttons stay, reload clears the shape).
 
 ## Checking it out via Xephyr
 
@@ -225,6 +226,19 @@ height        = 26
 auto_hide     = true
 hidden_height = 7      # default 4
 reveal_ms     = 1200   # default 1500
+```
+
+### Shaped toolbars
+
+`shaped = true` works on a `[[toolbars]]` entry as it does on `[[windows]]`: the bar is cut (1-bit
+X SHAPE) to what its elements paint, image alpha included, plus its workspace buttons, so spires,
+pendants or crenellations can break its outline and show the wallpaper between them. The cut-away
+parts do not take clicks either. The bar still keeps its full `height` clear of windows.
+
+```toml
+[[toolbars]]
+height = 52        # 36px of beam and 16px of hanging ornament
+shaped = true
 ```
 
 ### Workspace buttons

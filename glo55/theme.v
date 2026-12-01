@@ -117,7 +117,7 @@ pub mut:
 	insets           Insets // optional per-side frame insets (replace border_width)
 	has_insets       bool
 	collapsed_height u32  // frame height of a rolled-up window; 0 = automatic (see rolled_height)
-	shaped           bool // windows only: cut the frame to what its elements paint
+	shaped           bool // cut the frame (or toolbar) to what its elements paint
 	window_gap       u32 = 4
 	height           u32 = 24 // toolbars only
 	width            u32 // toolbars only: 0 = the monitor's width; with auto_width, a minimum

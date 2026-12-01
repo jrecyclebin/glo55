@@ -617,3 +617,21 @@ position = "left"
 		assert false, 'position = "left" should be refused'
 	}
 }
+
+fn test_toolbars_can_be_shaped() {
+	mut tt := TestTheme{}
+	parse_theme_into(mut tt, '[[windows]]
+[[toolbars]]
+height = 52
+shaped = true
+[toolbars.beam]
+type = "solid"
+fore = "#000000"
+[[toolbars]]
+') or {
+		panic(err)
+	}
+	assert tt.toolbar_themes[0].shaped
+	assert tt.toolbar_themes[0].height == 52
+	assert !tt.toolbar_themes[1].shaped, 'shaped is off unless asked for'
+}

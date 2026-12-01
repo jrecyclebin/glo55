@@ -65,7 +65,7 @@ pub mut:
 	bound_keys           []BoundKey
 	config_path          string       // config.toml the WM was started with (for `reload`)
 	orig_tz              string       // $TZ at startup, restored when a reload drops [general] timezone
-	shaped_frames        map[u64]bool // frames that currently carry an XShape clip
+	shaped_frames        map[u64]bool // frames and toolbars that currently carry an XShape clip
 	frame_hover_win      x11.Client   // client whose title-bar button is hovered (0 = none)
 	frame_hover_action   string
 	frame_pressed_win    x11.Client
@@ -203,6 +203,7 @@ fn (mut wm WindowManager) sync_toolbars(mon_id MonitorId) {
 		log.debug('${toolbar_label(mon_id, bar)} rect: ${tb.rect.x}:${tb.rect.y}:${tb.rect.width}:${tb.rect.height}')
 	}
 	for bar in indices.len .. mon.toolbars.len {
+		wm.shaped_frames.delete(mon.toolbars[bar].win)
 		wm.conn.destroy_window(mon.toolbars[bar].win)
 	}
 	if mon.toolbars.len > indices.len {
@@ -1440,6 +1441,25 @@ fn (mut wm WindowManager) draw_one_toolbar(mon_id MonitorId, bar_id int, force b
 		wm.draw_workspace_buttons(mon_id, bar_id, sec.workspace_buttons, buf, bounds, vars)
 	} else {
 		wm.monitors[mon_id].toolbars[bar_id].buttons = []ScreenRect{}
+	}
+	// a shaped bar is cut to what its elements paint (plus its workspace
+	// buttons), so spires or pendants can break its silhouette; set the shape
+	// before the copy, as draw_frame does
+	if sec.shaped {
+		mut mask := new_shape_mask(int(wr.width), int(wr.height))
+		for ele in sec.elements {
+			if ele.active_in(states) {
+				ele.mark_shape(mut wm.draw, bounds, vars, mut mask)
+			}
+		}
+		for r in wm.monitors[mon_id].toolbars[bar_id].buttons {
+			mask.mark_rect(r)
+		}
+		wm.conn.set_shape(tb.win, wr.width, wr.height, mask.pack())
+		wm.shaped_frames[tb.win] = true
+	} else if wm.shaped_frames[tb.win] {
+		wm.conn.clear_shape(tb.win) // the theme was reloaded without `shaped`
+		wm.shaped_frames.delete(tb.win)
 	}
 	wm.draw.present(buf, tb.win, wr.width, wr.height)
 	wm.draw.free_buffer(buf)

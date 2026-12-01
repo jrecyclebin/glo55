@@ -580,7 +580,7 @@ fn test_bundled_themes_load() {
 			}
 		}
 	}
-	assert paths.len == 14, 'the bundled set: default, bluesteel, corpo, fossils, geo55, pinkline, hyper-aero, red-velvet, cassette-deck, paper + 4 palettes'
+	assert paths.len == 15, 'the bundled set: default, bluesteel, corpo, fossils, geo55, pinkline, hyper-aero, red-velvet, cassette-deck, paper, moss + 4 palettes'
 	for path in paths {
 		mut tt := TestTheme{}
 		load_theme_into(mut tt, path)!

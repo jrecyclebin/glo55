@@ -26,7 +26,7 @@ build/prefix: FORCE
 # functional tests use are in test/.
 FRESH = sedona painted-desert chillwave office-print
 install: build/glo55
-	install -d $(BINDIR) $(DATADIR)/themes/default $(DATADIR)/themes/bluesteel $(DATADIR)/themes/fossils $(DATADIR)/themes/corpo $(DATADIR)/themes/fresh-breath $(DATADIR)/themes/geo55 $(DATADIR)/themes/pinkline $(DATADIR)/themes/hyper-aero $(SESSIONDIR)
+	install -d $(BINDIR) $(DATADIR)/themes/default $(DATADIR)/themes/bluesteel $(DATADIR)/themes/fossils $(DATADIR)/themes/corpo $(DATADIR)/themes/fresh-breath $(DATADIR)/themes/geo55 $(DATADIR)/themes/pinkline $(DATADIR)/themes/hyper-aero $(DATADIR)/themes/red-velvet $(SESSIONDIR)
 	install -m 755 build/glo55 $(BINDIR)/glo55
 	sed 's|^theme = .*|theme = "bluesteel/theme.toml"|' config.toml > $(DATADIR)/config.toml
 	chmod 644 $(DATADIR)/config.toml
@@ -38,6 +38,7 @@ install: build/glo55
 	cp -R themes/geo55/. $(DATADIR)/themes/geo55/
 	cp -R themes/pinkline/. $(DATADIR)/themes/pinkline/
 	cp -R themes/hyper-aero/. $(DATADIR)/themes/hyper-aero/
+	cp -R themes/red-velvet/. $(DATADIR)/themes/red-velvet/
 	find $(DATADIR) -type d -exec chmod 755 {} + && find $(DATADIR) -type f -exec chmod 644 {} +
 	sed 's|^Exec=.*|Exec=$(PREFIX)/bin/glo55|' dist/glo55.desktop > $(SESSIONDIR)/glo55.desktop
 	chmod 644 $(SESSIONDIR)/glo55.desktop
@@ -51,7 +52,7 @@ test:
 	$(V) test glo55 x11
 
 functional: build/glo55
-	test/functional.sh && test/floating.sh && test/multimonitor.sh && test/stress.sh && test/bluesteel.sh && test/fossils.sh && test/corpo.sh && test/fresh-breath.sh && test/geo55.sh && test/pinkline.sh && test/hyper-aero.sh && test/unicode.sh && test/workspace_buttons.sh && test/multiple_toolbars.sh && test/shaped_toolbar.sh && test/screen_margins.sh && test/frame_background.sh && test/session.sh && test/install.sh
+	test/functional.sh && test/floating.sh && test/multimonitor.sh && test/stress.sh && test/bluesteel.sh && test/fossils.sh && test/corpo.sh && test/fresh-breath.sh && test/geo55.sh && test/pinkline.sh && test/hyper-aero.sh && test/red-velvet.sh && test/unicode.sh && test/workspace_buttons.sh && test/multiple_toolbars.sh && test/shaped_toolbar.sh && test/screen_margins.sh && test/frame_background.sh && test/session.sh && test/install.sh
 
 fmt:
 	$(V) fmt -w main.v x11 glo55

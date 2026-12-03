@@ -348,3 +348,22 @@ fn test_frame_background_copies_corners_at_any_size() {
 		assert out[3] == 255
 	}
 }
+
+fn test_source_map_matches_scale_source_on_every_axis() {
+	r := ScreenRect{5, 7, 37, 23}
+	for mode in [ScaleMode.none, .tile, .stretch, .slice] {
+		sl := [3, 2, 4, 5]!
+		xs := source_map(int(r.width), 11, mode, sl[0], sl[2])
+		ys := source_map(int(r.height), 9, mode, sl[1], sl[3])
+		for y in 0 .. int(r.height) {
+			for x in 0 .. int(r.width) {
+				if sx, sy := scale_source(r.x + x, r.y + y, r, 11, 9, mode, sl) {
+					assert xs[x] == sx && ys[y] == sy
+				} else {
+					assert xs[x] < 0 || ys[y] < 0
+				}
+			}
+		}
+	}
+	assert source_map(4, 0, .tile, 0, 0) == [-1, -1, -1, -1]
+}

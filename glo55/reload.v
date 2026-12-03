@@ -108,6 +108,7 @@ fn (mut wm WindowManager) apply_settings() {
 	wm.draw.image_dir = wm.theme_dir
 	wm.draw.images = map[string]LoadedImage{} // images may have changed on disk
 	wm.draw.scaled_images = map[string]ScaledImage{}
+	wm.draw.native_images = map[string][]u32{}
 	for f in wm.theme_font_files {
 		full := if os.is_abs_path(f) { f } else { os.join_path(wm.theme_dir, f) }
 		if !x11.add_app_font(full) {

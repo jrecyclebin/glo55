@@ -344,6 +344,8 @@ fn C.XSync(d &C.Display, discard int) int
 fn C.XFlush(d &C.Display) int
 fn C.XPending(d &C.Display) int
 fn C.XNextEvent(d &C.Display, ev &C.XEvent) int
+fn C.XPeekEvent(d &C.Display, ev &C.XEvent) int
+fn C.XEventsQueued(d &C.Display, mode int) int
 fn C.XSetErrorHandler(handler voidptr) voidptr
 fn C.XGetErrorText(d &C.Display, code int, buf &char, n int) int
 fn C.XInternAtom(d &C.Display, name &char, only_if_exists int) u64
@@ -482,6 +484,7 @@ const ev_configure_request = 23
 const ev_property_notify = 28
 const ev_client_message = 33
 const ev_generic = 35
+const queued_after_reading = 1 // XEventsQueued mode: read what the socket holds, no flush
 const xi_raw_motion = 17 // XI_RawMotion
 const xi_all_master_devices = 1
 const stack_below_mode = 1 // XConfigureWindow stack_mode Below

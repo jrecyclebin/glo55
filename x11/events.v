@@ -158,11 +158,41 @@ pub fn (c &X11Connection) wait_for_events(timeout_ms int) {
 	C.poll(&pfd, 1, timeout_ms)
 }
 
-// next_event reads (and blocks for) one event and converts it.
+// next_event reads (and blocks for) one event and converts it. A run of
+// pointer motion is handled as its last event: a motion that the next queued
+// event supersedes is dropped, so a fast mouse costs one hover check per
+// batch instead of one per X event (a sweep across a frame can queue dozens).
 pub fn (c &X11Connection) next_event() Event {
 	mut ev := C.XEvent{}
 	C.XNextEvent(c.dpy, &ev)
+	for C.XEventsQueued(c.dpy, queued_after_reading) > 0 {
+		mut next := C.XEvent{}
+		C.XPeekEvent(c.dpy, &next)
+		if !superseded(&ev, &next, c.xi_opcode) {
+			break
+		}
+		C.XNextEvent(c.dpy, &ev)
+	}
 	return convert_event(&ev, c.xi_opcode)
+}
+
+// superseded is whether event `a` can be dropped because `b`, queued right
+// after it, carries everything the WM wants from it: a later motion over the
+// same window, or another XInput raw motion (only "the pointer moved" counts).
+fn superseded(a &C.XEvent, b &C.XEvent, xi_opcode int) bool {
+	unsafe {
+		if a.type != b.type {
+			return false
+		}
+		if a.type == ev_motion_notify {
+			return a.xmotion.window == b.xmotion.window
+		}
+		if a.type == ev_generic && xi_opcode != 0 {
+			return a.xgeneric.extension == xi_opcode && a.xgeneric.evtype == xi_raw_motion
+				&& b.xgeneric.extension == xi_opcode && b.xgeneric.evtype == xi_raw_motion
+		}
+	}
+	return false
 }
 
 // xi_opcode is the connection's XInputExtension opcode (0 = none).

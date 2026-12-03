@@ -58,6 +58,7 @@ pub mut:
 	theme_background_scale  string
 	theme_background_filter string
 	theme_margins           []int
+	theme_background_slice  []int
 	// -- runtime state
 	active_monitor       MonitorId
 	focused_client       x11.Client // client that has input focus (0 = none)
@@ -237,6 +238,24 @@ fn (mut wm WindowManager) draw_desktop_background() {
 	buf := wm.draw.new_buffer(w, h)
 	mut mode := ScaleMode.parse(wm.theme_background_scale) or { ScaleMode.tile }
 	mut area := ScreenRect{0, 0, w, h}
+	if wm.theme_background_scale == 'frame' && wm.theme_background_slice.len == 4 {
+		// a 9-slice border per monitor: corners 1:1, edges and middle tiled
+		sl := wm.theme_background_slice
+		for mon in wm.monitors {
+			g := mon.geometry
+			pixels := frame_background(img, int(g.width), int(g.height), sl)
+			framed := LoadedImage{
+				width:  int(g.width)
+				height: int(g.height)
+				data:   pixels.data
+				opaque: img.opaque
+			}
+			wm.draw.draw_image(buf, ScreenRect{0, 0, w, h}, g, framed, .none, [0, 0, 0, 0]!)
+		}
+		wm.conn.set_root_background_pixmap(buf)
+		wm.draw.free_buffer(buf)
+		return
+	}
 	if wm.theme_background_scale == 'cover' {
 		area = cover_rect(int(w), int(h), img.width, img.height)
 		mode = .stretch

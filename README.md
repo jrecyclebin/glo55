@@ -148,7 +148,8 @@ buttons: layout, hover/pressed, click to switch). They write screenshots to `scr
 `test/multiple_toolbars.sh` covers corner-aligned bars sharing a row, right-bar clicks, and
 toolbar creation/removal on reload. `test/shaped_toolbar.sh` covers `shaped = true` bars (cut-away
 parts show the desktop and pass clicks through, ornaments and buttons stay, reload clears the shape). `test/screen_margins.sh` covers `[margins]` (tiled windows keep clear of
-the margins, fullscreen still covers the monitor, reload gives the room back).
+the margins, fullscreen still covers the monitor, reload gives the room back), and `test/frame_background.sh`
+covers `background_scale = "frame"` (corners, edges and middle on two monitors and at 1366x768).
 
 ## Checking it out via Xephyr
 
@@ -332,7 +333,10 @@ A theme can also set a top-level `background = "image.jpg"` (or a GIF: its first
 window, tiled by default or with `background_scale = "stretch"` (fill the screen), `"cover"` (keep the
 aspect ratio, fill the screen, crop the overflow; both are nearest-neighbour, so pixel art stays
 crisp) or `"none"` (original size, top-left). For smooth artwork add `background_filter = "linear"`
-(bilinear resampling for stretch and cover). Text elements take `transform = "upper"` / `"lower"`,
+(bilinear resampling for stretch and cover). `background_scale = "frame"` with `background_slice = [left, top,
+right, bottom]` lays the image out per monitor as a 9-slice: the corners are copied 1:1 and the
+edges and middle are *tiled* (centred, never stretched), so a border painted round a wallpaper
+fits any resolution and ornament keeps its shape. Pair it with `[margins]` to keep windows off it. Text elements take `transform = "upper"` / `"lower"`,
 `outline = "#rrggbb"` (a 1px outline all round) and, in a `shaped = true` frame, `shaped = true`
 (the glyphs count toward the frame's shape, so a title can rise past the frame's art into
 transparent headroom).

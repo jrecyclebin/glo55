@@ -730,3 +730,55 @@ pub fn scale_bilinear(img LoadedImage, w int, h int) []u8 {
 	}
 	return out
 }
+
+// frame_index maps a destination coordinate d (0 <= d < size) to a source
+// coordinate in an image src wide whose first lo and last hi pixels are a
+// border: the border is copied 1:1 at both ends and the part between them
+// repeats to fill the rest, centred so both ends of the run are cut evenly.
+// When size has no room for both borders each end shows half.
+pub fn frame_index(d int, size int, lo int, hi int, src int) int {
+	mid := src - lo - hi
+	if size < lo + hi || mid <= 0 {
+		half := size / 2
+		return if d < half {
+			if d < src { d } else { src - 1 }
+		} else {
+			if src - (size - d) >= 0 { src - (size - d) } else { 0 }
+		}
+	}
+	if d < lo {
+		return d
+	}
+	if d >= size - hi {
+		return src - (size - d)
+	}
+	inner := size - lo - hi
+	off := ((mid - inner % mid) % mid) / 2
+	return lo + (d - lo + off) % mid
+}
+
+// frame_background lays img out w x h as a 9-slice frame (slice is [left,
+// top, right, bottom]): the corners exact, the edges and middle tiled (not
+// stretched, so ornament keeps its shape at any screen size). RGBA bytes.
+pub fn frame_background(img LoadedImage, w int, h int, slice []int) []u8 {
+	mut out := []u8{len: w * h * 4}
+	if img.width <= 0 || img.height <= 0 || slice.len != 4 {
+		return out
+	}
+	xs := []int{len: w, init: frame_index(index, w, slice[0], slice[2], img.width)}
+	for y in 0 .. h {
+		sy := frame_index(y, h, slice[1], slice[3], img.height)
+		row := sy * img.width
+		for x in 0 .. w {
+			s := (row + xs[x]) * 4
+			o := (y * w + x) * 4
+			unsafe {
+				out[o] = img.data[s]
+				out[o + 1] = img.data[s + 1]
+				out[o + 2] = img.data[s + 2]
+				out[o + 3] = img.data[s + 3]
+			}
+		}
+	}
+	return out
+}

@@ -17,7 +17,7 @@ pub const state_names = ['focused', 'hover', 'clicked', 'pressed', 'collapsed', 
 
 // theme_root_keys are the top-level keys a theme file may hold.
 const theme_root_keys = ['extends', 'vars', 'font_files', 'background', 'background_scale',
-	'background_filter', 'margins', 'windows', 'toolbars']
+	'background_filter', 'background_slice', 'margins', 'windows', 'toolbars']
 
 // section_keys are the scalar settings a [[windows]] / [[toolbars]] entry may
 // hold; anything else is reported.
@@ -174,6 +174,7 @@ mut:
 	theme_background_scale  string   // how it fills the desktop: tile (default) | stretch | cover | none
 	theme_background_filter string   // how stretch / cover resample: nearest (default, pixel art) | linear (smooth art)
 	theme_margins           []int    // [left, top, right, bottom]: kept clear round the tiling area, inside the toolbars
+	theme_background_slice  []int    // [left, top, right, bottom] for background_scale = "frame"
 }
 
 // load_theme_into reads theme.toml into tt. A theme may `extends = "path"`
@@ -253,8 +254,20 @@ fn parse_theme_root(mut tt ThemeTarget, root map[string]toml.Any) ! {
 	}
 	tt.theme_background = if bg := root['background'] { bg.string() } else { '' }
 	tt.theme_background_scale = if bs := root['background_scale'] { bs.string() } else { 'tile' }
-	if tt.theme_background_scale !in ['tile', 'stretch', 'cover', 'none'] {
-		return error('background_scale must be tile, stretch, cover or none (got "${tt.theme_background_scale}")')
+	if tt.theme_background_scale !in ['tile', 'stretch', 'cover', 'none', 'frame'] {
+		return error('background_scale must be tile, stretch, cover, none or frame (got "${tt.theme_background_scale}")')
+	}
+	tt.theme_background_slice = []int{}
+	if bsl := root['background_slice'] {
+		for v in bsl.array() {
+			tt.theme_background_slice << v.int()
+		}
+		if tt.theme_background_slice.len != 4 || tt.theme_background_slice.any(it < 0) {
+			return error('background_slice must be [left, top, right, bottom], none negative')
+		}
+	}
+	if tt.theme_background_scale == 'frame' && tt.theme_background_slice.len != 4 {
+		return error('background_scale = "frame" needs background_slice = [left, top, right, bottom]')
 	}
 	tt.theme_background_filter = if bf := root['background_filter'] {
 		bf.string()

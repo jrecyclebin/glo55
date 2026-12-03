@@ -16,6 +16,7 @@ mut:
 	theme_background_scale  string
 	theme_background_filter string
 	theme_margins           []int
+	theme_background_slice  []int
 }
 
 fn test_substitute_replaces_known_vars() {
@@ -657,4 +658,17 @@ fn test_apply_margins_shrinks_the_work_area() {
 	assert apply_margins(work, []int{}) == work
 	// margins too big for an axis are dropped on that axis only
 	assert apply_margins(work, [600, 10, 600, 20]) == ScreenRect{0, 40, 1024, 708}
+}
+
+fn test_frame_background_needs_a_slice() {
+	mut tt := TestTheme{}
+	parse_theme_into(mut tt, 'background = "b.png"\nbackground_scale = "frame"\nbackground_slice = [10, 20, 30, 40]\n[[windows]]\n[[toolbars]]\n')!
+	assert tt.theme_background_scale == 'frame'
+	assert tt.theme_background_slice == [10, 20, 30, 40]
+	if _ := parse_theme_into(mut tt, 'background_scale = "frame"\n[[windows]]\n[[toolbars]]\n') {
+		assert false, 'frame without background_slice should be refused'
+	}
+	if _ := parse_theme_into(mut tt, 'background_slice = [1, 2]\n[[windows]]\n[[toolbars]]\n') {
+		assert false, 'a short background_slice should be refused'
+	}
 }

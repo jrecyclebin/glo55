@@ -300,3 +300,51 @@ fn test_scale_bilinear_does_not_bleed_transparent_colour() {
 	assert out[4] == 255 && out[5] == 0 && out[6] == 0
 	assert out[7] > 0 && out[7] < 255
 }
+
+fn test_frame_index_keeps_borders_and_tiles_the_middle() {
+	// a 10px source: 3px left border, 2px right border, 5px repeating middle
+	assert frame_index(0, 20, 3, 2, 10) == 0
+	assert frame_index(2, 20, 3, 2, 10) == 2
+	assert frame_index(19, 20, 3, 2, 10) == 9
+	assert frame_index(18, 20, 3, 2, 10) == 8
+	// inner run 15 = three whole middles: no cut, starts at the middle's start
+	assert frame_index(3, 20, 3, 2, 10) == 3
+	assert frame_index(8, 20, 3, 2, 10) == 3
+	assert frame_index(17, 20, 3, 2, 10) == 7
+	// inner run 13: 2px cut in all, 1px off each end
+	assert frame_index(3, 18, 3, 2, 10) == 4
+	assert frame_index(15, 18, 3, 2, 10) == 6
+	// the same size as the source is the source
+	for d in 0 .. 10 {
+		assert frame_index(d, 10, 3, 2, 10) == d
+	}
+	// too small for both borders: half from each end
+	assert frame_index(0, 4, 3, 2, 10) == 0
+	assert frame_index(3, 4, 3, 2, 10) == 9
+}
+
+fn test_frame_background_copies_corners_at_any_size() {
+	// 6x6 source, every pixel a distinct value in the red channel
+	mut src := []u8{len: 6 * 6 * 4}
+	for i in 0 .. 36 {
+		src[i * 4] = u8(i)
+		src[i * 4 + 3] = 255
+	}
+	img := LoadedImage{
+		width:  6
+		height: 6
+		data:   src.data
+		opaque: true
+	}
+	for size in [[6, 6], [13, 9], [40, 25]] {
+		w, h := size[0], size[1]
+		out := frame_background(img, w, h, [2, 2, 2, 2])
+		at := fn [out, w] (x int, y int) u8 {
+			return out[(y * w + x) * 4]
+		}
+		assert at(0, 0) == 0 && at(1, 1) == 7 // top-left corner
+		assert at(w - 1, 0) == 5 && at(w - 2, 1) == 10 // top-right
+		assert at(0, h - 1) == 30 && at(w - 1, h - 1) == 35 // bottom corners
+		assert out[3] == 255
+	}
+}

@@ -31,6 +31,7 @@ pub mut:
 	theme_background        string
 	theme_background_scale  string
 	theme_background_filter string
+	theme_margins           []int
 }
 
 // theme_path_for is where theme.toml is: the config's `theme` setting
@@ -92,6 +93,7 @@ pub fn (mut wm WindowManager) reload() {
 	wm.theme_background = ts.theme_background
 	wm.theme_background_scale = ts.theme_background_scale
 	wm.theme_background_filter = ts.theme_background_filter
+	wm.theme_margins = ts.theme_margins
 	// a dropped [general] timezone goes back to the startup zone
 	apply_timezone(if wm.timezone == '' { wm.orig_tz } else { wm.timezone })
 	wm.apply_settings()

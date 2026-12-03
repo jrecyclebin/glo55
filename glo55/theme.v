@@ -17,7 +17,7 @@ pub const state_names = ['focused', 'hover', 'clicked', 'pressed', 'collapsed', 
 
 // theme_root_keys are the top-level keys a theme file may hold.
 const theme_root_keys = ['extends', 'vars', 'font_files', 'background', 'background_scale',
-	'background_filter', 'windows', 'toolbars']
+	'background_filter', 'margins', 'windows', 'toolbars']
 
 // section_keys are the scalar settings a [[windows]] / [[toolbars]] entry may
 // hold; anything else is reported.
@@ -173,6 +173,7 @@ mut:
 	theme_background        string   // optional desktop image, relative to theme
 	theme_background_scale  string   // how it fills the desktop: tile (default) | stretch | cover | none
 	theme_background_filter string   // how stretch / cover resample: nearest (default, pixel art) | linear (smooth art)
+	theme_margins           []int    // [left, top, right, bottom]: kept clear round the tiling area, inside the toolbars
 }
 
 // load_theme_into reads theme.toml into tt. A theme may `extends = "path"`
@@ -263,6 +264,7 @@ fn parse_theme_root(mut tt ThemeTarget, root map[string]toml.Any) ! {
 	if tt.theme_background_filter !in ['nearest', 'linear'] {
 		return error('background_filter must be nearest or linear (got "${tt.theme_background_filter}")')
 	}
+	tt.theme_margins = parse_margins(root)!
 	tt.window_themes = []ThemeSection{}
 	if ws := root['windows'] {
 		for w in ws.array() {
@@ -521,6 +523,30 @@ pub fn theme_get_fonts(tt ThemeTarget) []string {
 				}
 			}
 		}
+	}
+	return out
+}
+
+// margin_sides are the keys of a theme's [margins] table, in theme_margins order.
+const margin_sides = ['left', 'top', 'right', 'bottom']
+
+// parse_margins reads the optional top-level [margins] table: pixels kept
+// clear on each side of the tiling area, inside the toolbars, so a desktop
+// border painted on the wallpaper always shows. Missing sides are 0.
+fn parse_margins(root map[string]toml.Any) ![]int {
+	mut out := [0, 0, 0, 0]
+	m := root['margins'] or { return out }
+	for k, v in m.as_map() {
+		i := margin_sides.index(k)
+		if i < 0 {
+			log.warn('theme: unknown margins side "${k}" ignored')
+			continue
+		}
+		n := v.int()
+		if n < 0 {
+			return error('margins.${k} must not be negative (got ${n})')
+		}
+		out[i] = n
 	}
 	return out
 }

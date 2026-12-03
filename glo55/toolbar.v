@@ -197,3 +197,20 @@ pub fn work_area_below_toolbar(geometry ScreenRect, height u32) ScreenRect {
 		height: geometry.height - h
 	}
 }
+
+// apply_margins takes a theme's [margins] ([left, top, right, bottom]) off a
+// work area. A pair of margins that would leave no room on its axis is
+// dropped rather than producing an empty area.
+pub fn apply_margins(work ScreenRect, m []int) ScreenRect {
+	if m.len != 4 {
+		return work
+	}
+	mut r := work
+	if m[0] + m[2] < int(work.width) {
+		r = ScreenRect{r.x + m[0], r.y, u32(int(r.width) - m[0] - m[2]), r.height}
+	}
+	if m[1] + m[3] < int(work.height) {
+		r = ScreenRect{r.x, r.y + m[1], r.width, u32(int(r.height) - m[1] - m[3])}
+	}
+	return r
+}

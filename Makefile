@@ -50,7 +50,7 @@ test:
 	$(V) test glo55 x11
 
 functional: build/glo55
-	test/functional.sh && test/floating.sh && test/multimonitor.sh && test/stress.sh && test/bluesteel.sh && test/fossils.sh && test/corpo.sh && test/fresh-breath.sh && test/geo55.sh && test/pinkline.sh && test/unicode.sh && test/workspace_buttons.sh && test/multiple_toolbars.sh && test/shaped_toolbar.sh && test/session.sh && test/install.sh
+	test/functional.sh && test/floating.sh && test/multimonitor.sh && test/stress.sh && test/bluesteel.sh && test/fossils.sh && test/corpo.sh && test/fresh-breath.sh && test/geo55.sh && test/pinkline.sh && test/unicode.sh && test/workspace_buttons.sh && test/multiple_toolbars.sh && test/shaped_toolbar.sh && test/screen_margins.sh && test/session.sh && test/install.sh
 
 fmt:
 	$(V) fmt -w main.v x11 glo55

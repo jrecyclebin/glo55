@@ -15,6 +15,7 @@ mut:
 	theme_background        string
 	theme_background_scale  string
 	theme_background_filter string
+	theme_margins           []int
 }
 
 fn test_substitute_replaces_known_vars() {
@@ -634,4 +635,26 @@ fore = "#000000"
 	assert tt.toolbar_themes[0].shaped
 	assert tt.toolbar_themes[0].height == 52
 	assert !tt.toolbar_themes[1].shaped, 'shaped is off unless asked for'
+}
+
+fn test_margins_default_to_zero_and_parse() {
+	mut tt := TestTheme{}
+	parse_theme_into(mut tt, '[[windows]]\n[[toolbars]]\n')!
+	assert tt.theme_margins == [0, 0, 0, 0]
+	parse_theme_into(mut tt, '[margins]\nleft = 40\nright = 30\nbottom = 20\n[[windows]]\n[[toolbars]]\n')!
+	assert tt.theme_margins == [40, 0, 30, 20]
+	parse_theme_into(mut tt, '[margins]\ntop = -1\n[[windows]]\n[[toolbars]]\n') or {
+		assert err.msg().contains('must not be negative')
+		return
+	}
+	assert false, 'a negative margin should be refused'
+}
+
+fn test_apply_margins_shrinks_the_work_area() {
+	work := ScreenRect{0, 30, 1024, 738}
+	assert apply_margins(work, [40, 10, 30, 20]) == ScreenRect{40, 40, 954, 708}
+	assert apply_margins(work, [0, 0, 0, 0]) == work
+	assert apply_margins(work, []int{}) == work
+	// margins too big for an axis are dropped on that axis only
+	assert apply_margins(work, [600, 10, 600, 20]) == ScreenRect{0, 40, 1024, 708}
 }

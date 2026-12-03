@@ -15,6 +15,7 @@ mut:
 	theme_background        string
 	theme_background_scale  string
 	theme_background_filter string
+	theme_margins           []int
 }
 
 fn test_layout_aligns_left_center_right() {

@@ -147,7 +147,8 @@ movement focuses the window under it), `test/multimonitor.sh` (two Xinerama scre
 buttons: layout, hover/pressed, click to switch). They write screenshots to `screenshots/`.
 `test/multiple_toolbars.sh` covers corner-aligned bars sharing a row, right-bar clicks, and
 toolbar creation/removal on reload. `test/shaped_toolbar.sh` covers `shaped = true` bars (cut-away
-parts show the desktop and pass clicks through, ornaments and buttons stay, reload clears the shape).
+parts show the desktop and pass clicks through, ornaments and buttons stay, reload clears the shape). `test/screen_margins.sh` covers `[margins]` (tiled windows keep clear of
+the margins, fullscreen still covers the monitor, reload gives the room back).
 
 ## Checking it out via Xephyr
 
@@ -239,6 +240,19 @@ parts do not take clicks either. The bar still keeps its full `height` clear of 
 [[toolbars]]
 height = 52        # 36px of beam and 16px of hanging ornament
 shaped = true
+```
+
+### Screen margins
+
+A top-level `[margins]` table keeps pixels clear on each side of the tiling area, inside the
+toolbars, so a border painted on the wallpaper (see `background_scale = "frame"` below) always
+shows round the windows. Missing sides are 0. Fullscreen windows still cover the whole monitor.
+
+```toml
+[margins]
+left   = 48
+right  = 48
+bottom = 64        # room for a crest on a bottom toolbar, or just more border
 ```
 
 ### Workspace buttons

@@ -57,6 +57,7 @@ pub mut:
 	theme_background        string
 	theme_background_scale  string
 	theme_background_filter string
+	theme_margins           []int
 	// -- runtime state
 	active_monitor       MonitorId
 	focused_client       x11.Client // client that has input focus (0 = none)
@@ -209,7 +210,7 @@ fn (mut wm WindowManager) sync_toolbars(mon_id MonitorId) {
 	if mon.toolbars.len > indices.len {
 		mon.toolbars = mon.toolbars[..indices.len].clone()
 	}
-	mon.work_area = work
+	mon.work_area = apply_margins(work, wm.theme_margins)
 }
 
 // toolbar_label names one bar of a monitor for log lines.

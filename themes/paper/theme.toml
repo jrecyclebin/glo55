@@ -31,10 +31,10 @@ window_gap       = 8
 collapsed_height = 24
 
 [windows.insets]
-left   = 2
+left   = 4
 top    = 24
-right  = 2
-bottom = 2
+right  = 4
+bottom = 4
 
 [windows.focused]
 border      = "#1a1a1a"
@@ -52,16 +52,16 @@ fore = "$border"
 [windows.01_bar]
 type   = "solid"
 fore   = "$bar"
-left   = { edge = "left",  offset = 2 }
-right  = { edge = "right", offset = -2 }
-top    = { edge = "top",   offset = 2 }
-bottom = { edge = "top",   offset = 23 }
+left   = { edge = "left",  offset = 1 }
+right  = { edge = "right", offset = -1 }
+top    = { edge = "top",   offset = 1 }
+bottom = { edge = "bottom",   offset = -1 }
 
 [windows.02_rule]
 type   = "solid"
 fore   = "$rule"
-left   = { edge = "left",  offset = 2 }
-right  = { edge = "right", offset = -2 }
+left   = { edge = "left",  offset = 1 }
+right  = { edge = "right", offset = -1 }
 top    = { edge = "top",   offset = 23 }
 bottom = { edge = "top",   offset = 24 }
 
@@ -74,7 +74,7 @@ fore    = "$title_color"
 align   = "left"
 left    = { edge = "left",  offset = 12 }
 right   = { edge = "right", offset = -80 }
-top     = { edge = "top",   offset = 2 }
+top     = { edge = "top",   offset = 1 }
 bottom  = { edge = "top",   offset = 23 }
 
 # Glyph buttons: − collapse, ↗ fullscreen, × close (rightmost); they invert on hover.
@@ -237,19 +237,19 @@ fore = "#f4f1ea"
 
 [toolbars.01_rule]
 type   = "solid"
-fore   = "#1a1a1a"
+fore   = "$border"
 top    = { edge = "bottom",offset = -1 }
 bottom = { edge = "bottom",offset = 0 }
 
 [toolbars.02_title]
 type    = "text"
-content = "$title"
+content = "glo55. $title."
 font    = "$serif"
 size    = 14
 fore    = "#1a1a1a"
 align   = "center"
 left    = { edge = "left",  offset = 200 }
-right   = { edge = "right", offset = -220 }
+right   = { edge = "right", offset = -250 }
 top     = { edge = "top",   offset = 0 }
 bottom  = { edge = "top",   offset = 23 }
 
@@ -260,8 +260,8 @@ font    = "$serif"
 size    = 13
 fore    = "#6b6b6b"
 align   = "right"
-left    = { edge = "right", offset = -210 }
-right   = { edge = "right", offset = -62 }
+left    = { edge = "right", offset = -240 }
+right   = { edge = "right", offset = -92 }
 top     = { edge = "top",   offset = 0 }
 bottom  = { edge = "top",   offset = 23 }
 
@@ -272,7 +272,7 @@ font    = "$mono"
 size    = 13
 fore    = "#1a1a1a"
 align   = "right"
-left    = { edge = "right", offset = -56 }
+left    = { edge = "right", offset = -86 }
 right   = { edge = "right", offset = -10 }
 top     = { edge = "top",   offset = 0 }
 bottom  = { edge = "top",   offset = 23 }

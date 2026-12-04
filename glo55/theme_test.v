@@ -431,8 +431,9 @@ fn test_theme_extends_loop_and_missing_base_are_errors() {
 	}
 }
 
-// Every Fresh Breath palette extends the shared layout and every image it
-// names exists in the palette's art/ (both the focused and the unfocused set).
+// Every Fresh Breath palette extends the shared layout, sets a flat desktop
+// colour, and every image it names exists in the palette's art/ (both the
+// focused and the unfocused set).
 fn test_fresh_breath_palettes_load_and_their_art_exists() {
 	root := os.join_path(@VMODROOT, 'themes', 'fresh-breath')
 	for pal in ['sedona', 'painted-desert', 'chillwave', 'office-print'] {
@@ -443,8 +444,9 @@ fn test_fresh_breath_palettes_load_and_their_art_exists() {
 		assert w.shaped
 		assert w.frame_insets() == Insets{9, 38, 5, 5}
 		assert w.collapsed_height == 39
-		assert tt.theme_background_scale == 'cover' && tt.theme_background_filter == 'linear'
-		assert os.exists(os.join_path(tt.theme_dir, tt.theme_background))
+		// no wallpaper: the desktop is the palette's flat sky colour
+		assert tt.theme_background == ''
+		assert tt.theme_vars['desktop_color'].len == 7
 		for f in tt.theme_font_files {
 			assert os.exists(os.join_path(tt.theme_dir, f))
 		}

@@ -70,6 +70,12 @@ pub fn (mut r PixelRegion) set_pixel(x int, y int, pixel u32) {
 	}
 }
 
+// row points at the first pixel of row y, for loops that walk a whole row
+// (32 bits per pixel, as get_region and new_region guarantee).
+pub fn (r &PixelRegion) row(y int) &u32 {
+	return unsafe { &u32(&u8(r.img.data) + y * r.img.bytes_per_line) }
+}
+
 // put_region writes the region back at (x, y) and frees it.
 pub fn (c &X11Connection) put_region(drawable u64, gc voidptr, r PixelRegion, x int, y int) {
 	C.XPutImage(c.dpy, drawable, gc, r.img, 0, 0, x, y, u32(r.width), u32(r.height))

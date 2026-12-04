@@ -26,10 +26,11 @@ pub fn new_shape_mask(w int, h int) ShapeMask {
 // mark_rect covers a whole rectangle (clipped to the mask).
 pub fn (mut m ShapeMask) mark_rect(r ScreenRect) {
 	clip := r.intersect(ScreenRect{0, 0, u32(m.width), u32(m.height)})
+	if clip.width == 0 {
+		return
+	}
 	for y in int(clip.y) .. int(clip.y) + int(clip.height) {
-		for x in int(clip.x) .. int(clip.x) + int(clip.width) {
-			m.cover[y * m.width + x] = 1
-		}
+		unsafe { vmemset(&m.cover[y * m.width + clip.x], 1, int(clip.width)) }
 	}
 }
 
@@ -41,11 +42,25 @@ pub const shape_alpha_threshold = 128
 // paints (alpha >= shape_alpha_threshold).
 pub fn (mut m ShapeMask) mark_image(rect ScreenRect, img LoadedImage, mode ScaleMode, slice [4]int) {
 	clip := rect.intersect(ScreenRect{0, 0, u32(m.width), u32(m.height)})
+	if clip.width == 0 || clip.height == 0 {
+		return
+	}
+	xs := source_map(int(rect.width), img.width, mode, slice[0], slice[2])
+	ys := source_map(int(rect.height), img.height, mode, slice[1], slice[3])
+	xsp := unsafe { &int(xs.data) } // raw pointers: clip is inside rect and the mask
+	cover := unsafe { &u8(m.cover.data) }
 	for y in int(clip.y) .. int(clip.y) + int(clip.height) {
+		sy := ys[y - rect.y]
+		if sy < 0 {
+			continue
+		}
+		row := sy * img.width
 		for x in int(clip.x) .. int(clip.x) + int(clip.width) {
-			sx, sy := scale_source(x, y, rect, img.width, img.height, mode, slice) or { continue }
-			if unsafe { img.data[(sy * img.width + sx) * 4 + 3] } >= shape_alpha_threshold {
-				m.cover[y * m.width + x] = 1
+			unsafe {
+				sx := xsp[x - rect.x]
+				if sx >= 0 && img.data[(row + sx) * 4 + 3] >= shape_alpha_threshold {
+					cover[y * m.width + x] = 1
+				}
 			}
 		}
 	}
@@ -55,10 +70,16 @@ pub fn (mut m ShapeMask) mark_image(rect ScreenRect, img LoadedImage, mode Scale
 pub fn (m &ShapeMask) pack() []u8 {
 	stride := (m.width + 7) / 8
 	mut out := []u8{len: stride * m.height}
+	cover := unsafe { &u8(m.cover.data) }
+	bits := unsafe { &u8(out.data) }
 	for y in 0 .. m.height {
+		src := y * m.width
+		dst := y * stride
 		for x in 0 .. m.width {
-			if m.cover[y * m.width + x] != 0 {
-				out[y * stride + x / 8] |= u8(1) << u8(x % 8)
+			unsafe {
+				if cover[src + x] != 0 {
+					bits[dst + (x >> 3)] |= u8(1) << u8(x & 7)
+				}
 			}
 		}
 	}

@@ -52,3 +52,34 @@ fn test_xinput_raw_motion_becomes_pointer_moved() {
 	assert convert_event(&press, 131) is UnknownEvent
 	assert convert_event(&ev, 0) is UnknownEvent
 }
+
+// motion is an XMotionEvent in the LP64 layout: type@0, window@32 (pad[4]).
+fn motion(window u64) C.XEvent {
+	mut ev := C.XEvent{}
+	unsafe {
+		ev.pad[0] = ev_motion_notify
+		ev.pad[4] = i64(window)
+	}
+	return ev
+}
+
+fn test_motion_is_superseded_only_by_motion_on_the_same_window() {
+	a := motion(0x400001)
+	assert superseded(&a, &a, 0)
+	b := motion(0x400002)
+	assert !superseded(&a, &b, 0)
+	mut press := C.XEvent{}
+	unsafe {
+		press.pad[0] = ev_button_press
+		press.pad[4] = 0x400001
+	}
+	assert !superseded(&a, &press, 0)
+}
+
+fn test_raw_motion_is_superseded_by_raw_motion() {
+	ev := raw_motion(131, xi_raw_motion)
+	assert superseded(&ev, &ev, 131)
+	press := raw_motion(131, 15)
+	assert !superseded(&ev, &press, 131)
+	assert !superseded(&ev, &ev, 0)
+}

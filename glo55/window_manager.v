@@ -65,10 +65,10 @@ pub mut:
 	running              bool = true
 	collapse_seq         u64
 	bound_keys           []BoundKey
-	config_path          string       // config.toml the WM was started with (for `reload`)
-	orig_tz              string       // $TZ at startup, restored when a reload drops [general] timezone
-	shaped_frames        map[u64]bool // frames and toolbars that currently carry an XShape clip
-	frame_hover_win      x11.Client   // client whose title-bar button is hovered (0 = none)
+	config_path          string           // config.toml the WM was started with (for `reload`)
+	orig_tz              string           // $TZ at startup, restored when a reload drops [general] timezone
+	shaped_frames        map[u64]ShapeCut // frames and toolbars that carry an XShape clip, and the cut
+	frame_hover_win      x11.Client       // client whose title-bar button is hovered (0 = none)
 	frame_hover_action   string
 	frame_pressed_win    x11.Client
 	frame_pressed_action string
@@ -1337,7 +1337,7 @@ pub fn (mut wm WindowManager) draw_frame(win &Window) {
 	}
 	if win.is_fullscreen() {
 		// the client fills the frame: nothing to decorate, and no shape clip
-		if wm.shaped_frames[win.frame] {
+		if win.frame in wm.shaped_frames {
 			wm.conn.clear_shape(win.frame)
 			wm.shaped_frames.delete(win.frame)
 		}
@@ -1371,11 +1371,32 @@ pub fn (mut wm WindowManager) draw_frame(win &Window) {
 		if !win.is_collapsed() { // a rolled-up window's client is hidden
 			mask.mark_rect(ScreenRect{int(ins.left), int(ins.top), rect.width, rect.height}) // the client
 		}
-		wm.conn.set_shape(win.frame, fw, fh, mask.pack())
-		wm.shaped_frames[win.frame] = true
+		wm.cut_shape(win.frame, mask)
 	}
 	wm.draw.present(buf, win.frame, fw, fh)
 	wm.draw.free_buffer(buf)
+}
+
+// ShapeCut is the mask a window was last cut to (see cut_shape).
+struct ShapeCut {
+	width  int
+	height int
+	bits   []u8
+}
+
+// cut_shape cuts a frame or toolbar window to a shape mask, unless it already
+// has exactly that shape. Focus and hover repaints mostly keep the shape, and
+// re-cutting costs the X server a region rebuild and the windows around it
+// fresh Expose events.
+fn (mut wm WindowManager) cut_shape(w x11.Client, mask ShapeMask) {
+	bits := mask.pack()
+	if old := wm.shaped_frames[w] {
+		if old.width == mask.width && old.height == mask.height && old.bits == bits {
+			return
+		}
+	}
+	wm.conn.set_shape(w, u32(mask.width), u32(mask.height), bits)
+	wm.shaped_frames[w] = ShapeCut{mask.width, mask.height, bits}
 }
 
 // redraw_frame repaints a window's frame when it is managed and on screen.
@@ -1475,9 +1496,8 @@ fn (mut wm WindowManager) draw_one_toolbar(mon_id MonitorId, bar_id int, force b
 		for r in wm.monitors[mon_id].toolbars[bar_id].buttons {
 			mask.mark_rect(r)
 		}
-		wm.conn.set_shape(tb.win, wr.width, wr.height, mask.pack())
-		wm.shaped_frames[tb.win] = true
-	} else if wm.shaped_frames[tb.win] {
+		wm.cut_shape(tb.win, mask)
+	} else if tb.win in wm.shaped_frames {
 		wm.conn.clear_shape(tb.win) // the theme was reloaded without `shaped`
 		wm.shaped_frames.delete(tb.win)
 	}

@@ -66,10 +66,12 @@ pub fn lerp_color(fore Rgba, back Rgba, t f32) Rgba {
 	} else {
 		t
 	}
-	mix := fn [tt] (a u8, b u8) u8 {
-		return u8(f32(a) + (f32(b) - f32(a)) * tt + 0.5)
-	}
-	return Rgba{mix(fore.r, back.r), mix(fore.g, back.g), mix(fore.b, back.b), mix(fore.a, back.a)}
+	return Rgba{lerp_u8(fore.r, back.r, tt), lerp_u8(fore.g, back.g, tt), lerp_u8(fore.b, back.b,
+		tt), lerp_u8(fore.a, back.a, tt)}
+}
+
+fn lerp_u8(a u8, b u8, t f32) u8 {
+	return u8(f32(a) + (f32(b) - f32(a)) * t + 0.5)
 }
 
 // normalize_degrees maps any angle into [0, 360).
@@ -134,6 +136,7 @@ pub mut:
 	fonts         map[string]Font        // by fontconfig pattern
 	images        map[string]LoadedImage // by resolved path; width 0 = failed to load
 	scaled_images map[string]ScaledImage // native pixels of opaque 9-slice images, by source and size
+	native_images map[string][]u32       // each loaded image's pixels as native X pixels, by source
 	image_dir     string                 // theme directory: relative image paths are resolved against it
 }
 
@@ -189,12 +192,13 @@ pub fn (mut d DrawingContext) font(spec string) ?Font {
 
 // to_pixel converts a theme colour into an X11 pixel value for the default visual.
 pub fn (d &DrawingContext) to_pixel(c Rgba) x11.X11Color {
-	pack := fn (v u8, bits int, shift int) u64 {
-		scaled := if bits >= 8 { u64(v) << (bits - 8) } else { u64(v) >> (8 - bits) }
-		return scaled << shift
-	}
-	return x11.X11Color(pack(c.r, d.tc.red_bits, d.tc.red_shift) | pack(c.g, d.tc.green_bits,
-		d.tc.green_shift) | pack(c.b, d.tc.blue_bits, d.tc.blue_shift))
+	return x11.X11Color(pack_channel(c.r, d.tc.red_bits, d.tc.red_shift) | pack_channel(c.g,
+		d.tc.green_bits, d.tc.green_shift) | pack_channel(c.b, d.tc.blue_bits, d.tc.blue_shift))
+}
+
+fn pack_channel(v u8, bits int, shift int) u64 {
+	scaled := if bits >= 8 { u64(v) << (bits - 8) } else { u64(v) >> (8 - bits) }
+	return scaled << shift
 }
 
 // new_buffer makes an off-screen pixmap to draw into before copying to a window.
@@ -462,19 +466,56 @@ fn (mut d DrawingContext) scaled_opaque(img LoadedImage, rect ScreenRect, mode S
 	w := int(rect.width)
 	h := int(rect.height)
 	mut pixels := []u32{len: w * h}
-	local := ScreenRect{0, 0, rect.width, rect.height}
+	px := d.native_pixels(img)
+	xs := source_map(w, img.width, mode, slice[0], slice[2])
+	ys := source_map(h, img.height, mode, slice[1], slice[3])
 	for y in 0 .. h {
+		sy := ys[y]
+		if sy < 0 {
+			continue
+		}
 		for x in 0 .. w {
-			sx, sy := scale_source(x, y, local, img.width, img.height, mode, slice) or { continue }
-			off := (sy * img.width + sx) * 4
-			src := unsafe {
-				Rgba{img.data[off], img.data[off + 1], img.data[off + 2], img.data[off + 3]}
+			sx := xs[x]
+			if sx < 0 {
+				continue
 			}
-			pixels[y * w + x] = u32(d.to_pixel(src))
+			pixels[y * w + x] = px[sy * img.width + sx]
 		}
 	}
 	out := ScaledImage{w, h, pixels}
 	d.scaled_images[key] = out
+	return out
+}
+
+// native_pixels is img converted to native X pixels (alpha dropped), done
+// once per image rather than once per pixel per repaint. Images without a
+// source (built on the fly) are converted each time.
+fn (mut d DrawingContext) native_pixels(img LoadedImage) []u32 {
+	if img.source != '' {
+		if px := d.native_images[img.source] {
+			return px
+		}
+	}
+	mut px := []u32{len: img.width * img.height}
+	for i in 0 .. px.len {
+		o := i * 4
+		px[i] = unsafe { u32(d.to_pixel(Rgba{img.data[o], img.data[o + 1], img.data[o + 2], 255})) }
+	}
+	if img.source != '' {
+		d.native_images[img.source] = px
+	}
+	return px
+}
+
+// blend_native is blend on native pixels, for the usual visual with 8 bits
+// per channel (d.tc.red_bits == 8 and so on): src over dst at alpha a.
+fn (d &DrawingContext) blend_native(dst u32, src u32, a int) u32 {
+	mut out := u32(0)
+	for sh in [d.tc.red_shift, d.tc.green_shift, d.tc.blue_shift]! {
+		s := u8(src >> sh)
+		t := u8(dst >> sh)
+		out |= u32(mix_u8(s, t, a)) << sh
+	}
 	return out
 }
 
@@ -518,10 +559,13 @@ pub fn blend(dst Rgba, src Rgba) Rgba {
 		return dst
 	}
 	a := int(src.a)
-	mix := fn [a] (s u8, t u8) u8 {
-		return u8((int(s) * a + int(t) * (255 - a) + 127) / 255)
-	}
-	return Rgba{mix(src.r, dst.r), mix(src.g, dst.g), mix(src.b, dst.b), 255}
+	return Rgba{mix_u8(src.r, dst.r, a), mix_u8(src.g, dst.g, a), mix_u8(src.b, dst.b, a), 255}
+}
+
+// mix_u8 is one channel of blend. A plain function, not a closure: blend runs
+// for every pixel of theme art, and a closure is allocated on each call.
+fn mix_u8(s u8, t u8, a int) u8 {
+	return u8((int(s) * a + int(t) * (255 - a) + 127) / 255)
 }
 
 // tile_source maps a target pixel (px, py) to a pixel of an iw x ih image
@@ -585,6 +629,30 @@ pub fn scale_source(px int, py int, rect ScreenRect, iw int, ih int, mode ScaleM
 	}
 }
 
+// source_axis is one axis of scale_source: offset d (0..size-1) into the
+// element maps to a pixel of a src-pixel-long image, or -1 where the image
+// draws nothing (past the end of a `none` image). lo/hi are the 9-slice ends.
+fn source_axis(d int, size int, src int, mode ScaleMode, lo int, hi int) int {
+	return match mode {
+		.none {
+			if d < src { d } else { -1 }
+		}
+		.tile { d % src }
+		.stretch { d * src / size }
+		.slice { slice_axis(d, size, src, lo, hi) }
+	}
+}
+
+// source_map is source_axis for every offset along an axis. Every ScaleMode
+// maps x and y independently, so drawing an image (or its shape) looks a
+// pixel up through two of these instead of mapping each pixel on its own.
+fn source_map(size int, src int, mode ScaleMode, lo int, hi int) []int {
+	if size <= 0 || src <= 0 {
+		return []int{len: if size > 0 { size } else { 0 }, init: -1}
+	}
+	return []int{len: size, init: source_axis(index, size, src, mode, lo, hi)}
+}
+
 // intersect returns the overlap of two rectangles (zero size if disjoint).
 pub fn (r ScreenRect) intersect(o ScreenRect) ScreenRect {
 	x0 := if r.x > o.x { r.x } else { o.x }
@@ -599,16 +667,17 @@ pub fn (r ScreenRect) intersect(o ScreenRect) ScreenRect {
 
 // from_pixel is the inverse of to_pixel.
 pub fn (d &DrawingContext) from_pixel(p u32) Rgba {
-	unpack := fn (p u32, bits int, shift int) u8 {
-		v := (u64(p) >> shift) & ((u64(1) << bits) - 1)
-		return u8(if bits >= 8 {
-			v >> (bits - 8)
-		} else {
-			v << (8 - bits)
-		})
-	}
-	return Rgba{unpack(p, d.tc.red_bits, d.tc.red_shift), unpack(p, d.tc.green_bits,
-		d.tc.green_shift), unpack(p, d.tc.blue_bits, d.tc.blue_shift), 255}
+	return Rgba{unpack_channel(p, d.tc.red_bits, d.tc.red_shift), unpack_channel(p, d.tc.green_bits,
+		d.tc.green_shift), unpack_channel(p, d.tc.blue_bits, d.tc.blue_shift), 255}
+}
+
+fn unpack_channel(p u32, bits int, shift int) u8 {
+	v := (u64(p) >> shift) & ((u64(1) << bits) - 1)
+	return u8(if bits >= 8 {
+		v >> (bits - 8)
+	} else {
+		v << (8 - bits)
+	})
 }
 
 // draw_image alpha-blends an image onto `target` inside `rect` (clipped to
@@ -626,11 +695,8 @@ pub fn (mut d DrawingContext) draw_image(target u64, bounds ScreenRect, rect Scr
 		scaled := d.scaled_opaque(img, rect, mode, slice)
 		mut region := d.conn.new_region(clip.width, clip.height) or { return }
 		for yy in 0 .. int(clip.height) {
-			for xx in 0 .. int(clip.width) {
-				x := clip.x + xx - rect.x
-				y := clip.y + yy - rect.y
-				region.set_pixel(xx, yy, scaled.pixels[y * scaled.width + x])
-			}
+			start := (clip.y + yy - rect.y) * scaled.width + clip.x - rect.x
+			unsafe { vmemcpy(region.row(yy), &scaled.pixels[start], int(clip.width) * 4) }
 		}
 		d.conn.put_region(target, d.gc, region, clip.x, clip.y)
 		return
@@ -652,19 +718,42 @@ pub fn (mut d DrawingContext) draw_image(target u64, bounds ScreenRect, rect Scr
 		log.error('cannot read back pixels for image drawing (needs a 32 bits-per-pixel visual)')
 		return
 	}
+	px := d.native_pixels(img)
+	eight_bit := d.tc.red_bits == 8 && d.tc.green_bits == 8 && d.tc.blue_bits == 8
+	xs := source_map(int(rect.width), img.width, mode, slice[0], slice[2])
+	ys := source_map(int(rect.height), img.height, mode, slice[1], slice[3])
+	// the hot loop reads through raw pointers: xs covers the rect, px the
+	// image and each region row the clip, so no index needs a bounds check
+	xsp := unsafe { &int(xs.data) }
+	pxp := unsafe { &u32(px.data) }
+	x0 := clip.x - rect.x
 	for yy in 0 .. int(clip.height) {
+		sy := ys[clip.y + yy - rect.y]
+		if sy < 0 {
+			continue
+		}
+		row := sy * img.width
+		out := region.row(yy)
 		for xx in 0 .. int(clip.width) {
-			sx, sy := scale_source(clip.x + xx, clip.y + yy, rect, img.width, img.height, mode,
-				slice) or { continue }
-			off := (sy * img.width + sx) * 4
-			src := unsafe {
-				Rgba{img.data[off], img.data[off + 1], img.data[off + 2], img.data[off + 3]}
-			}
-			if src.a == 0 {
+			sx := unsafe { xsp[x0 + xx] }
+			if sx < 0 {
 				continue
 			}
-			dst := d.from_pixel(region.get_pixel(xx, yy))
-			region.set_pixel(xx, yy, u32(d.to_pixel(blend(dst, src))))
+			i := row + sx
+			a := unsafe { img.data[i * 4 + 3] }
+			if a == 0 {
+				continue
+			}
+			unsafe {
+				if a == 255 {
+					out[xx] = pxp[i]
+				} else if eight_bit {
+					out[xx] = d.blend_native(out[xx], pxp[i], a)
+				} else {
+					src := Rgba{img.data[i * 4], img.data[i * 4 + 1], img.data[i * 4 + 2], a}
+					out[xx] = u32(d.to_pixel(blend(d.from_pixel(out[xx]), src)))
+				}
+			}
 		}
 	}
 	d.conn.put_region(target, d.gc, region, clip.x, clip.y)

@@ -53,8 +53,11 @@ export async function openChunkedDisk(base, { load = fetchBytes, onProgress = ()
   };
 }
 
+// The manifest is revalidated on every visit, so a browser holding last
+// visit's copy never asks for chunks that a rebuild has since removed;
+// chunks are named by content and can be cached freely.
 async function fetchBytes(url) {
-  const r = await fetch(url);
+  const r = await fetch(url, url.endsWith("manifest.json") ? { cache: "no-cache" } : {});
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return new Uint8Array(await r.arrayBuffer());
 }

@@ -265,7 +265,7 @@ type   = "image"
 path   = "art/$toolbar/plate.png"
 scale  = "slice"
 slice  = [30, 8, 10, 8]
-left   = { edge = "right", offset = -178 }
+left   = { edge = "right", offset = -208 }
 right  = { edge = "right", offset = -10 }
 top    = { edge = "top",   offset = 3 }
 bottom = { edge = "top",   offset = 29 }
@@ -277,8 +277,8 @@ font    = "$font"
 size    = 16
 fore    = "$yellow"
 align   = "left"
-left    = { edge = "right", offset = -150 }
-right   = { edge = "right", offset = -96 }
+left    = { edge = "right", offset = -180 }
+right   = { edge = "right", offset = -106 }
 top     = { edge = "top",   offset = 3 }
 bottom  = { edge = "top",   offset = 27 }
 
